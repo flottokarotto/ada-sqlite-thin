@@ -415,10 +415,7 @@ procedure Test_Sqlite3_Interface is
             Dummy_Rc := C_Chmod (Interfaces.C.To_C (Tmp_Perm_DB), 8#644#);
          end if;
          Remove_If_Exists (Tmp_Perm_DB);
-         Remove_If_Exists (Tmp_Perm_DB & ".corrupt");
          Remove_If_Exists (Tmp_Corrupt_DB);
-         Remove_If_Exists (Tmp_Corrupt_DB & ".corrupt");
-         Remove_If_Exists (Tmp_Corrupt_DB & ".corrupt.1");
       end Cleanup_All;
 
       DB          : DB_Descriptor := null;
@@ -440,32 +437,20 @@ procedure Test_Sqlite3_Interface is
       Assert (Query_Err, "Corrupt file fails on query when Reset_On_Error => False");
       Close (DB);
       Assert
-        (Ada.Directories.Exists (Tmp_Corrupt_DB)
-         and then not Ada.Directories.Exists (Tmp_Corrupt_DB & ".corrupt"),
+        (Ada.Directories.Exists (Tmp_Corrupt_DB),
          "Reset_On_Error => False leaves corrupt file untouched");
 
-      --  2. With Reset_On_Error => True, corrupt file is quarantined to .corrupt
+      --  2. With Reset_On_Error => True, corrupt file is deleted and recreated
       Open (DB, Tmp_Corrupt_DB, Reset_On_Error => True);
       Assert (DB /= null, "Open with Reset_On_Error => True recovers corrupt DB");
       Exec (DB, "CREATE TABLE ok (x INT); INSERT INTO ok VALUES (1);");
       Assert (Get_Table_Row_Count (DB, "ok") = 1, "Recovered DB is usable");
       Close (DB);
       Assert
-        (Ada.Directories.Exists (Tmp_Corrupt_DB & ".corrupt"),
-         "Corrupt file was quarantined as .corrupt instead of deleted");
+        (not Ada.Directories.Exists (Tmp_Corrupt_DB & ".corrupt"),
+         "Reset_On_Error => True does not leave backup files behind");
 
-      --  3. Second corruption preserves .corrupt and creates .corrupt.1
-      Remove_If_Exists (Tmp_Corrupt_DB);
-      Write_Garbage_File (Tmp_Corrupt_DB, "SECOND CORRUPT FILE");
-      Open (DB, Tmp_Corrupt_DB, Reset_On_Error => True);
-      Assert (DB /= null, "Second Reset_On_Error => True recovers");
-      Close (DB);
-      Assert
-        (Ada.Directories.Exists (Tmp_Corrupt_DB & ".corrupt")
-         and then Ada.Directories.Exists (Tmp_Corrupt_DB & ".corrupt.1"),
-         "Existing .corrupt preserved and .corrupt.1 created");
-
-      --  4. Permission error (chmod 000) must NEVER delete or quarantine valid DB
+      --  3. Permission error (chmod 000) must NEVER delete valid DB
       Open (DB, Tmp_Perm_DB);
       Exec (DB, "CREATE TABLE keep_me (v TEXT);");
       Exec (DB, "INSERT INTO keep_me VALUES ('precious');");
@@ -483,9 +468,8 @@ procedure Test_Sqlite3_Interface is
       Assert (Perm_Raised, "Unreadable DB raises SQLITE_OPEN_E even with Reset_On_Error => True");
       Assert (DB = null, "Failed permission Open leaves DB = null");
       Assert
-        (Ada.Directories.Exists (Tmp_Perm_DB)
-         and then not Ada.Directories.Exists (Tmp_Perm_DB & ".corrupt"),
-         "Permission error did NOT delete or rename existing DB");
+        (Ada.Directories.Exists (Tmp_Perm_DB),
+         "Permission error did NOT delete existing DB");
 
       Chmod_Rc := C_Chmod (Interfaces.C.To_C (Tmp_Perm_DB), 8#644#);
       Assert (Chmod_Rc = 0, "chmod 644 restored permissions");

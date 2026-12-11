@@ -103,58 +103,25 @@ package body Sqlite3_Interface is
       return Code = SQLITE_CORRUPT or else Code = SQLITE_NOTADB;
    end Is_Corruption_Code;
 
-   function Quarantine_Slot_Free (Candidate : String) return Boolean is
+   procedure Delete_If_Exists (File_Path : String) is
    begin
-      return not Ada.Directories.Exists (Candidate)
-        and then not Ada.Directories.Exists (Candidate & "-wal")
-        and then not Ada.Directories.Exists (Candidate & "-shm")
-        and then not Ada.Directories.Exists (Candidate & "-journal");
-   end Quarantine_Slot_Free;
-
-   function Next_Quarantine_Path (Path : String) return String is
-      Base : constant String := Path & ".corrupt";
-   begin
-      if Quarantine_Slot_Free (Base) then
-         return Base;
+      if Ada.Directories.Exists (File_Path) then
+         Ada.Directories.Delete_File (File_Path);
       end if;
+   end Delete_If_Exists;
 
-      for I in 1 .. 1000 loop
-         declare
-            Img       : constant String := Positive'Image (I);
-            Candidate : constant String :=
-              Base & "." & Img (Img'First + 1 .. Img'Last);
-         begin
-            if Quarantine_Slot_Free (Candidate) then
-               return Candidate;
-            end if;
-         end;
-      end loop;
-
-      raise SQLITE_OPEN_E with "No free quarantine filename for " & Path;
-   end Next_Quarantine_Path;
-
-   procedure Rename_If_Exists (Old_Name, New_Name : String) is
+   procedure Delete_Database_Files (Path : String) is
    begin
-      if Ada.Directories.Exists (Old_Name) then
-         Ada.Directories.Rename (Old_Name => Old_Name, New_Name => New_Name);
-      end if;
-   end Rename_If_Exists;
-
-   procedure Quarantine_Database (Path : String) is
-      Target : constant String := Next_Quarantine_Path (Path);
-   begin
-      Rename_If_Exists (Path, Target);
-      Rename_If_Exists (Path & "-wal", Target & "-wal");
-      Rename_If_Exists (Path & "-shm", Target & "-shm");
-      Rename_If_Exists (Path & "-journal", Target & "-journal");
+      Delete_If_Exists (Path);
+      Delete_If_Exists (Path & "-wal");
+      Delete_If_Exists (Path & "-shm");
+      Delete_If_Exists (Path & "-journal");
    exception
-      when SQLITE_OPEN_E =>
-         raise;
       when Err : others =>
          raise SQLITE_OPEN_E
-           with "Failed to quarantine corrupt database '" & Path & "': " &
+           with "Failed to delete corrupt database '" & Path & "': " &
            Ada.Exceptions.Exception_Message (Err);
-   end Quarantine_Database;
+   end Delete_Database_Files;
 
    procedure Set_Busy_Timeout_Or_Raise
      (DB           : in out DB_Descriptor;
@@ -170,7 +137,7 @@ package body Sqlite3_Interface is
             Close_Quietly (DB);
             raise SQLITE_OPEN_E with "sqlite3_busy_timeout failed: " & Msg;
          end;
-     end if;
+      end if;
    end Set_Busy_Timeout_Or_Raise;
 
    --  Database lifecycle
@@ -186,10 +153,10 @@ package body Sqlite3_Interface is
         Reset_On_Error and then Path /= ":memory:" and then Path /= "";
       Status : Interfaces.C.int;
 
-      procedure Quarantine_And_Reopen is
+      procedure Delete_And_Reopen is
       begin
          Close_Quietly (DB);
-         Quarantine_Database (Path);
+         Delete_Database_Files (Path);
          Status := Raw.sqlite3_open (Filename => C_Path, DB => DB);
          if Status /= SQLITE_OK then
             declare
@@ -200,14 +167,14 @@ package body Sqlite3_Interface is
             end;
          end if;
          Set_Busy_Timeout_Or_Raise (DB, Busy_Timeout);
-      end Quarantine_And_Reopen;
+      end Delete_And_Reopen;
    begin
       DB := null;
       Status := Raw.sqlite3_open (Filename => C_Path, DB => DB);
 
       if Status /= SQLITE_OK then
          if Can_Reset and then Is_Corruption_Code (Status) then
-            Quarantine_And_Reopen;
+            Delete_And_Reopen;
             return;
          else
             declare
@@ -233,7 +200,7 @@ package body Sqlite3_Interface is
 
          if Status /= SQLITE_OK then
             if Is_Corruption_Code (Status) then
-               Quarantine_And_Reopen;
+               Delete_And_Reopen;
             else
                declare
                   Probe_Err : constant String := Error_Message (Status, DB);
