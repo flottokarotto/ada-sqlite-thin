@@ -123,23 +123,6 @@ package body Sqlite3_Interface is
            Ada.Exceptions.Exception_Message (Err);
    end Delete_Database_Files;
 
-   procedure Set_Busy_Timeout_Or_Raise
-     (DB           : in out DB_Descriptor;
-      Busy_Timeout : Natural)
-   is
-      Status : Interfaces.C.int;
-   begin
-      Status := Raw.sqlite3_busy_timeout (DB, Interfaces.C.int (Busy_Timeout));
-      if Status /= SQLITE_OK then
-         declare
-            Msg : constant String := Error_Message (Status, DB);
-         begin
-            Close_Quietly (DB);
-            raise SQLITE_OPEN_E with "sqlite3_busy_timeout failed: " & Msg;
-         end;
-      end if;
-   end Set_Busy_Timeout_Or_Raise;
-
    --  Database lifecycle
 
    procedure Open
@@ -166,7 +149,15 @@ package body Sqlite3_Interface is
                raise SQLITE_OPEN_E with Retry_Err;
             end;
          end if;
-         Set_Busy_Timeout_Or_Raise (DB, Busy_Timeout);
+         Status := Raw.sqlite3_busy_timeout (DB, Interfaces.C.int (Busy_Timeout));
+         if Status /= SQLITE_OK then
+            declare
+               Msg : constant String := Error_Message (Status, DB);
+            begin
+               Close_Quietly (DB);
+               raise SQLITE_OPEN_E with "sqlite3_busy_timeout failed: " & Msg;
+            end;
+         end if;
       end Delete_And_Reopen;
    begin
       DB := null;
@@ -186,7 +177,15 @@ package body Sqlite3_Interface is
          end if;
       end if;
 
-      Set_Busy_Timeout_Or_Raise (DB, Busy_Timeout);
+      Status := Raw.sqlite3_busy_timeout (DB, Interfaces.C.int (Busy_Timeout));
+      if Status /= SQLITE_OK then
+         declare
+            Msg : constant String := Error_Message (Status, DB);
+         begin
+            Close_Quietly (DB);
+            raise SQLITE_OPEN_E with "sqlite3_busy_timeout failed: " & Msg;
+         end;
+      end if;
 
       --  SQLite opens lazily; probe schema readability when Reset_On_Error is enabled
       --  so SQLITE_NOTADB/SQLITE_CORRUPT are detected immediately.
