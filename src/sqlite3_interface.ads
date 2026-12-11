@@ -94,6 +94,11 @@ package Sqlite3_Interface is
    procedure Close (DB : in out DB_Descriptor);
 
    --  SQL execution & prepared statements
+   --
+   --  WARNING: Exec / Excec executes SQL directly without parameterization
+   --  (including multiple semicolon-separated statements). NEVER pass
+   --  unvalidated external or user-supplied strings to Exec / Excec; use
+   --  Prepare + Bind instead to prevent SQL injection.
    procedure Exec (DB : DB_Descriptor; SQL : String);
    procedure Excec (DB : DB_Descriptor; SQL : String) renames Exec;
 
@@ -162,6 +167,8 @@ package Sqlite3_Interface is
    function Last_Insert_Rowid (DB : DB_Descriptor) return Interfaces.Integer_64;
 
    --  Convenience helpers
+   --  WARNING: Table_Name and Where_Clause are interpolated directly into SQL;
+   --  never pass unvalidated external input.
    function Get_Table_Row_Count
      (DB           : DB_Descriptor;
       Table_Name   : String;
@@ -172,6 +179,9 @@ package Sqlite3_Interface is
       Pattern : String) return Boolean;
 
    function Get_Schema_User_Version (DB : DB_Descriptor) return String;
+
+   --  WARNING: Table_Name is interpolated directly into SQL; never pass
+   --  unvalidated external input.
    procedure Clear_Table (DB : DB_Descriptor; Table_Name : String);
 
    --  Library info
