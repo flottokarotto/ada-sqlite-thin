@@ -1,0 +1,17 @@
+name = "ada_sqlite"
+description = "Thin Ada wrapper for vendored SQLite3"
+version = "0.1.0-dev"
+
+authors = ["Florian Fischer"]
+maintainers = ["Florian Fischer <flottokarotto@gmail.com>"]
+maintainers-logins = ["flottokarotto"]
+licenses = "0BSD AND blessing"
+tags = ["sqlite", "sqlite3", "database", "sql", "binding"]
+
+project-files = ["ada_sqlite.gpr"]
+
+[configuration]
+generate_ada = false
+generate_c = false
+generate_gpr = false
+auto_gpr_with = false

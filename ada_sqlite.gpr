@@ -1,0 +1,51 @@
+library project Ada_Sqlite is
+
+   type Library_Type_Type is ("static", "static-pic", "relocatable");
+   Library_Type : Library_Type_Type :=
+     external ("ADA_SQLITE_LIBRARY_TYPE", external ("LIBRARY_TYPE", "static"));
+
+   type Build_Mode_Type is ("dev", "release");
+   Build_Mode : Build_Mode_Type :=
+     external ("ADA_SQLITE_BUILD_MODE", "dev");
+
+   for Languages use ("Ada", "C");
+   for Source_Dirs use ("src", "vendor/sqlite-amalgamation-3550000");
+   for Excluded_Source_Files use ("shell.c");
+
+   for Object_Dir use "obj/" & Build_Mode & "/" & Library_Type;
+   for Library_Dir use "lib/" & Build_Mode & "/" & Library_Type;
+   for Library_Name use "ada_sqlite";
+   for Library_Kind use Library_Type;
+
+   Common_Ada_Switches := ("-gnat2012", "-gnatwa", "-gnatf", "-fstack-check");
+   Common_C_Switches :=
+     ("-DSQLITE_THREADSAFE=1",
+      "-DSQLITE_ENABLE_FTS5",
+      "-DSQLITE_ENABLE_RTREE",
+      "-DSQLITE_OMIT_LOAD_EXTENSION",
+      "-DSQLITE_OMIT_DEPRECATED",
+      "-DSQLITE_DEFAULT_WAL_SYNCHRONOUS=1");
+
+   package Compiler is
+      case Build_Mode is
+         when "dev" =>
+            for Switches ("Ada") use Common_Ada_Switches & ("-g", "-Og", "-gnata");
+            for Switches ("C") use Common_C_Switches & ("-g", "-O2");
+         when "release" =>
+            for Switches ("Ada") use Common_Ada_Switches & ("-O2");
+            for Switches ("C") use Common_C_Switches & ("-O2");
+      end case;
+   end Compiler;
+
+   case Library_Type is
+      when "relocatable" =>
+         for Library_Options use ("-lpthread", "-lm");
+      when "static" | "static-pic" =>
+         null;
+   end case;
+
+   package Linker is
+      for Linker_Options use ("-lpthread", "-lm");
+   end Linker;
+
+end Ada_Sqlite;
