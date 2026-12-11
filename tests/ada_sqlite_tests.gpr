@@ -1,0 +1,14 @@
+with "../ada_sqlite.gpr";
+
+project Ada_Sqlite_Tests is
+
+   for Source_Dirs use (".");
+   for Object_Dir use "obj";
+   for Exec_Dir use "bin";
+   for Main use ("test_sqlite3_interface.adb");
+
+   package Compiler is
+      for Switches ("Ada") use ("-gnat2012", "-gnatwa", "-gnata", "-g");
+   end Compiler;
+
+end Ada_Sqlite_Tests;
