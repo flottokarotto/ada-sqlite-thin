@@ -1,0 +1,21 @@
+# Build artifacts
+obj/
+lib/
+bin/
+tests/obj/
+tests/bin/
+config/
+alire/
+
+# Compiler / binder intermediates
+*.o
+*.ali
+*.bexch
+b__*.ads
+b__*.adb
+
+# SQLite runtime / test databases
+*.db
+*.db-wal
+*.db-shm
+*.db-journal

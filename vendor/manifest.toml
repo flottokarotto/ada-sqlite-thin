@@ -1,0 +1,46 @@
+# Vendor Manifest for SQLite3 Amalgamation
+
+[vendor]
+name = "sqlite3"
+distribution = "sqlite-amalgamation-3550000"
+path = "vendor/sqlite-amalgamation-3550000"
+version = "3.55.0"
+version_number = 3055000
+source_id = "2026-12-07 14:18:39 c63252be05c68d554991a6c822b67595ea358916c16f2c27d1c611000e56a985"
+scm_branch = "trunk"
+scm_tags = "release major-release version-3.55.0"
+scm_datetime = "2026-12-07T14:18:39.794Z"
+homepage = "https://www.sqlite.org/"
+
+[licensing]
+license = "Public Domain"
+spdx_license = "blessing"
+license_url = "https://www.sqlite.org/copyright.html"
+blessing = """
+The author disclaims copyright to this source code.  In place of
+a legal notice, here is a blessing:
+
+   May you do good and not evil.
+   May you find forgiveness for yourself and forgive others.
+   May you share freely, never taking more than you give.
+"""
+
+[build]
+excluded_files = ["shell.c"]
+note = "shell.c implements the standalone CLI shell (main) and is excluded from the library build."
+
+[[files]]
+name = "sqlite3.c"
+sha256 = "d16663a4682aed21b2e595c68d94758b94c1efba655636093cf18f12b4c1df5a"
+
+[[files]]
+name = "sqlite3.h"
+sha256 = "40f64c4288bb9ec835d5f8926bfcbb610e715af625d4041a4d82beaaa3945ed6"
+
+[[files]]
+name = "sqlite3ext.h"
+sha256 = "48963abfefb41ac329ef9d706acb5eadba952a99a748285c9ded6b5e0942721b"
+
+[[files]]
+name = "shell.c"
+sha256 = "ad3f9030c8064762aa0417a97c3f0851dd01c8f116a1d5d69e42b2c323dda6f9"
