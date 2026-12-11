@@ -1,14 +1,19 @@
 name = "ada_sqlite_thin"
 description = "Thin Ada wrapper for vendored SQLite3"
-version = "0.1.0-dev"
+version = "0.1.0"
 
 authors = ["Florian Fischer"]
 maintainers = ["Florian Fischer <flottokarotto@gmail.com>"]
 maintainers-logins = ["flottokarotto"]
 licenses = "0BSD AND blessing"
+website = "https://github.com/flottokarotto/ada-sqlite-thin"
 tags = ["sqlite", "sqlite3", "database", "sql", "binding"]
 
 project-files = ["ada_sqlite_thin.gpr"]
+
+[available."case(os)"]
+linux = true
+"..." = false
 
 [configuration]
 generate_ada = false
