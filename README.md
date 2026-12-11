@@ -1,6 +1,6 @@
-# ada-sqlite
+# ada-sqlite-thin
 
-A standalone, embeddable thin Ada wrapper (`Sqlite3_Interface`) around the vendored SQLite3 amalgamation (`vendor/sqlite-amalgamation-3550000`).
+A standalone, embeddable thin Ada wrapper (`Ada_Sqlite_Thin`) around the vendored SQLite3 amalgamation (`vendor/sqlite-amalgamation-3550000`).
 
 - **SQLite version**: `3.55.0` (`3055000`)
 - **Wrapper license**: BSD Zero Clause (`0BSD`) — see [LICENSE](LICENSE).
@@ -10,10 +10,10 @@ A standalone, embeddable thin Ada wrapper (`Sqlite3_Interface`) around the vendo
 
 ### Via GPRbuild (recommended for direct embedding)
 
-Add `ada_sqlite.gpr` to your project file (either by relative path or via `GPR_PROJECT_PATH`):
+Add `ada_sqlite_thin.gpr` to your project file (either by relative path or via `GPR_PROJECT_PATH`):
 
 ```ada
-with "path/to/ada-sqlite/ada_sqlite.gpr";
+with "path/to/ada-sqlite-thin/ada_sqlite_thin.gpr";
 
 project My_App is
    for Source_Dirs use ("src");
@@ -21,19 +21,19 @@ project My_App is
 end My_App;
 ```
 
-`ada_sqlite.gpr` compiles the vendored `sqlite3.c` amalgamation directly (with `SQLITE_THREADSAFE=1`, `SQLITE_ENABLE_FTS5`, `SQLITE_ENABLE_RTREE`, `SQLITE_OMIT_LOAD_EXTENSION`, `SQLITE_OMIT_DEPRECATED`, and `SQLITE_DEFAULT_WAL_SYNCHRONOUS=1`) and exports `-lpthread -lm` via `Linker_Options`, so consuming projects do not need a system `libsqlite3` installed or extra linker flags.
+`ada_sqlite_thin.gpr` compiles the vendored `sqlite3.c` amalgamation directly (with `SQLITE_THREADSAFE=1`, `SQLITE_ENABLE_FTS5`, `SQLITE_ENABLE_RTREE`, `SQLITE_OMIT_LOAD_EXTENSION`, `SQLITE_OMIT_DEPRECATED`, and `SQLITE_DEFAULT_WAL_SYNCHRONOUS=1`) and exports `-lpthread -lm` via `Linker_Options`, so consuming projects do not need a system `libsqlite3` installed or extra linker flags.
 
 Optional scenario variables:
 
-- `ADA_SQLITE_LIBRARY_TYPE` (or `LIBRARY_TYPE`): `static` (default), `static-pic`, `relocatable`
-- `ADA_SQLITE_BUILD_MODE`: `dev` (default), `release`
+- `ADA_SQLITE_THIN_LIBRARY_TYPE` (or `LIBRARY_TYPE`): `static` (default), `static-pic`, `relocatable`
+- `ADA_SQLITE_THIN_BUILD_MODE`: `dev` (default), `release`
 
 Example builds:
 
 ```sh
-gprbuild -P ada_sqlite.gpr
-gprbuild -P ada_sqlite.gpr -XADA_SQLITE_LIBRARY_TYPE=relocatable
-gprbuild -P ada_sqlite.gpr -XADA_SQLITE_BUILD_MODE=release
+gprbuild -P ada_sqlite_thin.gpr
+gprbuild -P ada_sqlite_thin.gpr -XADA_SQLITE_THIN_LIBRARY_TYPE=relocatable
+gprbuild -P ada_sqlite_thin.gpr -XADA_SQLITE_THIN_BUILD_MODE=release
 ```
 
 ### Via Alire
@@ -41,7 +41,7 @@ gprbuild -P ada_sqlite.gpr -XADA_SQLITE_BUILD_MODE=release
 In your consuming crate:
 
 ```sh
-alr with ada_sqlite --use=/path/to/ada-sqlite
+alr with ada_sqlite_thin --use=/path/to/ada-sqlite-thin
 alr build
 ```
 
@@ -49,7 +49,7 @@ alr build
 
 ```ada
 with Interfaces;
-with Sqlite3_Interface; use Sqlite3_Interface;
+with Ada_Sqlite_Thin; use Ada_Sqlite_Thin;
 
 procedure Example is
    DB   : DB_Descriptor := null;
@@ -83,13 +83,14 @@ end Example;
 ## Running Tests
 
 ```sh
-gprbuild -P tests/ada_sqlite_tests.gpr
-./tests/bin/test_sqlite3_interface
+gprbuild -P tests/ada_sqlite_thin_tests.gpr
+./tests/bin/test_ada_sqlite_thin
 ```
 
 ## Features & Design Highlights
 
-- **ABI-accurate C bindings** (`Sqlite3_Interface.Raw`):
+- **Compatibility alias**: `Sqlite3_Interface` is provided as a renaming package (`package Sqlite3_Interface renames Ada_Sqlite_Thin;`) for drop-in compatibility with code using `with Sqlite3_Interface;`.
+- **ABI-accurate C bindings** (`Ada_Sqlite_Thin.Raw`):
   - Directly maps `sqlite3.h` signatures (`System.Address` / `Interfaces.C.int`, opaque `limited record` handles) and uses stack-allocated `Interfaces.C.To_C` strings instead of heap allocations.
 - **Native online backup**: Implemented `Backup` directly via `sqlite3_backup_init`, `sqlite3_backup_step`, and `sqlite3_backup_finish` with retry handling for `SQLITE_BUSY` / `SQLITE_LOCKED`.
 - **Complete & binary-safe binding/columns**:

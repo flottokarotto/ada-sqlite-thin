@@ -9,7 +9,7 @@ with Interfaces.C.Strings;
 with System;
 with System.Storage_Elements;
 
-package Sqlite3_Interface.Raw is
+package Ada_Sqlite_Thin.Raw is
 
    SQLITE_STATIC : constant System.Address := System.Null_Address;
    SQLITE_TRANSIENT : constant System.Address :=
@@ -225,4 +225,4 @@ package Sqlite3_Interface.Raw is
    function sqlite3_backup_pagecount (Backup : Backup_Handle) return Interfaces.C.int
      with Import, Convention => C, External_Name => "sqlite3_backup_pagecount";
 
-end Sqlite3_Interface.Raw;
+end Ada_Sqlite_Thin.Raw;

@@ -3,9 +3,10 @@ with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Ada.Text_IO;           use Ada.Text_IO;
 with Interfaces;            use Interfaces;
 with Interfaces.C;
-with Sqlite3_Interface;     use Sqlite3_Interface;
+with Ada_Sqlite_Thin;       use Ada_Sqlite_Thin;
+with Sqlite3_Interface;
 
-procedure Test_Sqlite3_Interface is
+procedure Test_Ada_Sqlite_Thin is
 
    Passed : Natural := 0;
 
@@ -487,6 +488,19 @@ procedure Test_Sqlite3_Interface is
          raise;
    end Test_Reset_On_Error_Safety;
 
+   procedure Test_Sqlite3_Interface_Alias is
+      DB : Sqlite3_Interface.DB_Descriptor := null;
+   begin
+      Sqlite3_Interface.Open (DB, ":memory:");
+      Sqlite3_Interface.Excec (DB, "CREATE TABLE alias_t (x INT);");
+      Sqlite3_Interface.Excec (DB, "INSERT INTO alias_t VALUES (7);");
+      Assert
+        (Sqlite3_Interface.Get_Table_Row_Count (DB, "alias_t") = 1,
+         "Sqlite3_Interface alias works for Open/Excec/Get_Table_Row_Count");
+      Sqlite3_Interface.Close (DB);
+      Assert (DB = null, "Sqlite3_Interface.Close sets handle to null");
+   end Test_Sqlite3_Interface_Alias;
+
 begin
    Test_Library_Info;
    Test_Open_Close_And_V2;
@@ -495,6 +509,7 @@ begin
    Test_Statement_Reuse_And_Reset;
    Test_Backup_And_Helpers;
    Test_Reset_On_Error_Safety;
+   Test_Sqlite3_Interface_Alias;
 
    Put_Line ("All" & Natural'Image (Passed) & " assertions passed.");
-end Test_Sqlite3_Interface;
+end Test_Ada_Sqlite_Thin;

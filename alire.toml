@@ -1,4 +1,4 @@
-name = "ada_sqlite"
+name = "ada_sqlite_thin"
 description = "Thin Ada wrapper for vendored SQLite3"
 version = "0.1.0-dev"
 
@@ -8,7 +8,7 @@ maintainers-logins = ["flottokarotto"]
 licenses = "0BSD AND blessing"
 tags = ["sqlite", "sqlite3", "database", "sql", "binding"]
 
-project-files = ["ada_sqlite.gpr"]
+project-files = ["ada_sqlite_thin.gpr"]
 
 [configuration]
 generate_ada = false

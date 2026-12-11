@@ -6,14 +6,14 @@
 with Ada.Directories;
 with Ada.Exceptions;
 with Interfaces.C.Strings;
-with Sqlite3_Interface.Raw;
+with Ada_Sqlite_Thin.Raw;
 with System;
 
-package body Sqlite3_Interface is
+package body Ada_Sqlite_Thin is
 
    use type Interfaces.C.int;
    use type Interfaces.C.Strings.chars_ptr;
-   use type Sqlite3_Interface.Raw.Backup_Handle;
+   use type Ada_Sqlite_Thin.Raw.Backup_Handle;
    use type System.Address;
 
    function Primary_Code (Status : Interfaces.C.int) return Integer is
@@ -717,7 +717,7 @@ package body Sqlite3_Interface is
    end Column;
 
    function Column (Stmt : Sql_Statement; Column : Natural) return Interfaces.Unsigned_64 is
-      Tmp : constant Interfaces.Integer_64 := Sqlite3_Interface.Column (Stmt, Column);
+      Tmp : constant Interfaces.Integer_64 := Ada_Sqlite_Thin.Column (Stmt, Column);
    begin
       return Interfaces.Unsigned_64 (Tmp);
    end Column;
@@ -729,7 +729,7 @@ package body Sqlite3_Interface is
    end Column;
 
    function Column (Stmt : Sql_Statement; Column : Natural) return Interfaces.Unsigned_32 is
-      Tmp : constant Interfaces.Integer_64 := Sqlite3_Interface.Column (Stmt, Column);
+      Tmp : constant Interfaces.Integer_64 := Ada_Sqlite_Thin.Column (Stmt, Column);
    begin
       return Interfaces.Unsigned_32 (Tmp);
    end Column;
@@ -742,13 +742,13 @@ package body Sqlite3_Interface is
 
    function Column (Stmt : Sql_Statement; Column : Natural) return Float is
       Result : constant Interfaces.IEEE_Float_64 :=
-        Sqlite3_Interface.Column (Stmt, Column);
+        Ada_Sqlite_Thin.Column (Stmt, Column);
    begin
       return Float (Result);
    end Column;
 
    function Column (Stmt : Sql_Statement; Column : Natural) return Boolean is
-      Tmp : constant Integer := Sqlite3_Interface.Column (Stmt, Column);
+      Tmp : constant Integer := Ada_Sqlite_Thin.Column (Stmt, Column);
    begin
       case Tmp is
          when 0 => return False;
@@ -810,7 +810,7 @@ package body Sqlite3_Interface is
    end Column;
 
    function Column (Stmt : Sql_Statement; Column : Natural) return Unbounded_String is
-      Result : constant String := Sqlite3_Interface.Column (Stmt, Column);
+      Result : constant String := Ada_Sqlite_Thin.Column (Stmt, Column);
    begin
       return To_Unbounded_String (Result);
    end Column;
@@ -960,4 +960,4 @@ package body Sqlite3_Interface is
       return Integer (Raw.sqlite3_libversion_number);
    end Lib_Version_Number;
 
-end Sqlite3_Interface;
+end Ada_Sqlite_Thin;
