@@ -3,6 +3,7 @@
 A standalone, embeddable thin Ada wrapper (`Ada_Sqlite_Thin`) around the vendored SQLite3 amalgamation (`vendor/sqlite-amalgamation-3550000`).
 
 - **SQLite version**: `3.55.0` (`3055000`)
+- **Supported platform**: Linux only (hardcoded `-lpthread -lm` linker flags; not tested on Windows or macOS).
 - **Wrapper license**: BSD Zero Clause (`0BSD`) — see [LICENSE](LICENSE).
 - **SQLite license**: Public Domain (`blessing`) — see [vendor/manifest.toml](vendor/manifest.toml) for version metadata, SHA-256 checksums, and full license text.
 
