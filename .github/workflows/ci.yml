@@ -7,25 +7,26 @@ on:
 
 jobs:
   build-and-test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v4
 
       - name: Set up Alire and GNAT
         uses: alire-project/setup-alire@v4
         with:
-          toolchain: gnat_native
+          version: '2.1.1'
+          toolchain: 'gnat_native=14.2.1 gprbuild=22.0.1'
 
       - name: Build crate (Alire)
         run: alr -n build
 
       - name: Build release static library
-        run: alr exec -- gprbuild -P ada_sqlite_thin.gpr -XADA_SQLITE_THIN_BUILD_MODE=release -j0
+        run: alr exec -- gprbuild -p -P ada_sqlite_thin.gpr -XADA_SQLITE_THIN_BUILD_MODE=release -j0
 
       - name: Build relocatable library
-        run: alr exec -- gprbuild -P ada_sqlite_thin.gpr -XADA_SQLITE_THIN_LIBRARY_TYPE=relocatable -j0
+        run: alr exec -- gprbuild -p -P ada_sqlite_thin.gpr -XADA_SQLITE_THIN_LIBRARY_TYPE=relocatable -j0
 
       - name: Build and run tests
         run: |
-          alr exec -- gprbuild -P tests/ada_sqlite_thin_tests.gpr -j0
+          alr exec -- gprbuild -p -P tests/ada_sqlite_thin_tests.gpr -j0
           ./tests/bin/test_ada_sqlite_thin
