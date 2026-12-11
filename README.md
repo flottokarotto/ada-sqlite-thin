@@ -89,7 +89,6 @@ gprbuild -P tests/ada_sqlite_thin_tests.gpr
 
 ## Features & Design Highlights
 
-- **Compatibility alias**: `Sqlite3_Interface` is provided as a renaming package (`package Sqlite3_Interface renames Ada_Sqlite_Thin;`) for drop-in compatibility with code using `with Sqlite3_Interface;`.
 - **ABI-accurate C bindings** (`Ada_Sqlite_Thin.Raw`):
   - Directly maps `sqlite3.h` signatures (`System.Address` / `Interfaces.C.int`, opaque `limited record` handles) and uses stack-allocated `Interfaces.C.To_C` strings instead of heap allocations.
 - **Native online backup**: Implemented `Backup` directly via `sqlite3_backup_init`, `sqlite3_backup_step`, and `sqlite3_backup_finish` with retry handling for `SQLITE_BUSY` / `SQLITE_LOCKED`.
