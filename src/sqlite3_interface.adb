@@ -97,6 +97,82 @@ package body Sqlite3_Interface is
       end if;
    end Require_Stmt;
 
+   function Is_Corruption_Code (Status : Interfaces.C.int) return Boolean is
+      Code : constant Integer := Primary_Code (Status);
+   begin
+      return Code = SQLITE_CORRUPT or else Code = SQLITE_NOTADB;
+   end Is_Corruption_Code;
+
+   function Quarantine_Slot_Free (Candidate : String) return Boolean is
+   begin
+      return not Ada.Directories.Exists (Candidate)
+        and then not Ada.Directories.Exists (Candidate & "-wal")
+        and then not Ada.Directories.Exists (Candidate & "-shm")
+        and then not Ada.Directories.Exists (Candidate & "-journal");
+   end Quarantine_Slot_Free;
+
+   function Next_Quarantine_Path (Path : String) return String is
+      Base : constant String := Path & ".corrupt";
+   begin
+      if Quarantine_Slot_Free (Base) then
+         return Base;
+      end if;
+
+      for I in 1 .. 1000 loop
+         declare
+            Img       : constant String := Positive'Image (I);
+            Candidate : constant String :=
+              Base & "." & Img (Img'First + 1 .. Img'Last);
+         begin
+            if Quarantine_Slot_Free (Candidate) then
+               return Candidate;
+            end if;
+         end;
+      end loop;
+
+      raise SQLITE_OPEN_E with "No free quarantine filename for " & Path;
+   end Next_Quarantine_Path;
+
+   procedure Rename_If_Exists (Old_Name, New_Name : String) is
+   begin
+      if Ada.Directories.Exists (Old_Name) then
+         Ada.Directories.Rename (Old_Name => Old_Name, New_Name => New_Name);
+      end if;
+   end Rename_If_Exists;
+
+   procedure Quarantine_Database (Path : String) is
+      Target : constant String := Next_Quarantine_Path (Path);
+   begin
+      Rename_If_Exists (Path, Target);
+      Rename_If_Exists (Path & "-wal", Target & "-wal");
+      Rename_If_Exists (Path & "-shm", Target & "-shm");
+      Rename_If_Exists (Path & "-journal", Target & "-journal");
+   exception
+      when SQLITE_OPEN_E =>
+         raise;
+      when Err : others =>
+         raise SQLITE_OPEN_E
+           with "Failed to quarantine corrupt database '" & Path & "': " &
+           Ada.Exceptions.Exception_Message (Err);
+   end Quarantine_Database;
+
+   procedure Set_Busy_Timeout_Or_Raise
+     (DB           : in out DB_Descriptor;
+      Busy_Timeout : Natural)
+   is
+      Status : Interfaces.C.int;
+   begin
+      Status := Raw.sqlite3_busy_timeout (DB, Interfaces.C.int (Busy_Timeout));
+      if Status /= SQLITE_OK then
+         declare
+            Msg : constant String := Error_Message (Status, DB);
+         begin
+            Close_Quietly (DB);
+            raise SQLITE_OPEN_E with "sqlite3_busy_timeout failed: " & Msg;
+         end;
+     end if;
+   end Set_Busy_Timeout_Or_Raise;
+
    --  Database lifecycle
 
    procedure Open
@@ -106,48 +182,67 @@ package body Sqlite3_Interface is
       Reset_On_Error : Boolean := False)
    is
       C_Path : constant Interfaces.C.char_array := Interfaces.C.To_C (Path);
+      Can_Reset : constant Boolean :=
+        Reset_On_Error and then Path /= ":memory:" and then Path /= "";
       Status : Interfaces.C.int;
+
+      procedure Quarantine_And_Reopen is
+      begin
+         Close_Quietly (DB);
+         Quarantine_Database (Path);
+         Status := Raw.sqlite3_open (Filename => C_Path, DB => DB);
+         if Status /= SQLITE_OK then
+            declare
+               Retry_Err : constant String := Error_Message (Status, DB);
+            begin
+               Close_Quietly (DB);
+               raise SQLITE_OPEN_E with Retry_Err;
+            end;
+         end if;
+         Set_Busy_Timeout_Or_Raise (DB, Busy_Timeout);
+      end Quarantine_And_Reopen;
    begin
       DB := null;
       Status := Raw.sqlite3_open (Filename => C_Path, DB => DB);
 
       if Status /= SQLITE_OK then
-         declare
-            First_Err : constant String := Error_Message (Status, DB);
-         begin
-            Close_Quietly (DB);
-
-            if Reset_On_Error
-              and then Path /= ":memory:"
-              and then Path /= ""
-            then
-               if Ada.Directories.Exists (Path) then
-                  Ada.Directories.Delete_File (Path);
-               end if;
-
-               Status := Raw.sqlite3_open (Filename => C_Path, DB => DB);
-               if Status /= SQLITE_OK then
-                  declare
-                     Retry_Err : constant String := Error_Message (Status, DB);
-                  begin
-                     Close_Quietly (DB);
-                     raise SQLITE_OPEN_E with Retry_Err;
-                  end;
-               end if;
-            else
+         if Can_Reset and then Is_Corruption_Code (Status) then
+            Quarantine_And_Reopen;
+            return;
+         else
+            declare
+               First_Err : constant String := Error_Message (Status, DB);
+            begin
+               Close_Quietly (DB);
                raise SQLITE_OPEN_E with First_Err;
-            end if;
-         end;
+            end;
+         end if;
       end if;
 
-      Status := Raw.sqlite3_busy_timeout (DB, Interfaces.C.int (Busy_Timeout));
-      if Status /= SQLITE_OK then
-         declare
-            Msg : constant String := Error_Message (Status, DB);
-         begin
-            Close_Quietly (DB);
-            raise SQLITE_OPEN_E with "sqlite3_busy_timeout failed: " & Msg;
-         end;
+      Set_Busy_Timeout_Or_Raise (DB, Busy_Timeout);
+
+      --  SQLite opens lazily; probe schema readability when Reset_On_Error is enabled
+      --  so SQLITE_NOTADB/SQLITE_CORRUPT are detected immediately.
+      if Can_Reset then
+         Status := Raw.sqlite3_exec
+           (DB       => DB,
+            SQL      => Interfaces.C.To_C ("PRAGMA schema_version;"),
+            Callback => System.Null_Address,
+            Arg      => System.Null_Address,
+            Err_Msg  => System.Null_Address);
+
+         if Status /= SQLITE_OK then
+            if Is_Corruption_Code (Status) then
+               Quarantine_And_Reopen;
+            else
+               declare
+                  Probe_Err : constant String := Error_Message (Status, DB);
+               begin
+                  Close_Quietly (DB);
+                  raise SQLITE_OPEN_E with Probe_Err;
+               end;
+            end if;
+         end if;
       end if;
    end Open;
 

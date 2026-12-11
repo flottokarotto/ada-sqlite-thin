@@ -97,7 +97,7 @@ gprbuild -P tests/ada_sqlite_tests.gpr
   - Preserves empty `String` / `Blob` (`N_Bytes = 0` with non-null address) separately from SQL `NULL`, as well as embedded `NUL` bytes.
   - `Column` overloads (`0`-based) for `Integer`, `Interfaces.Integer_64`, `Interfaces.Unsigned_64`, `Interfaces.Unsigned_32`, `Float`, `Interfaces.IEEE_Float_64`, `Boolean`, `Blob`, `String`, and `Unbounded_String`, plus `Column_Count`, `Column_Name`, `Column_Type`, `Column_Bytes`, and `Is_Null`.
 - **Resource & error-handling safety**:
-  - `Open` and `Open_V2` (with `SQLITE_OPEN_*` flags) clean up partially opened handles on failure and configure `busy_timeout`.
+  - `Open` and `Open_V2` (with `SQLITE_OPEN_*` flags) clean up partially opened handles on failure and configure `busy_timeout`. When `Open` is called with `Reset_On_Error => True`, recovery only triggers on `SQLITE_CORRUPT` / `SQLITE_NOTADB` and quarantines the original file (and WAL/SHM/journal sidecars) as `<path>.corrupt[.N]` instead of deleting it.
   - `Close` and `Finalize` are idempotent on `null` and always reset the handle to `null`.
   - `Step` raises `SQL_Constraint_Error` on constraint violations and `SQLITE_ERROR_E` with detailed error context on failures (handling extended result codes via `mod 256`); `Step_Raw` provides non-raising stepping.
   - `Reset` safely resets statements even after failed steps, and diagnostics helpers (`Get_Last_Sql_Error`, `Err_Code`, `Extended_Err_Code`, `Changes`, `Last_Insert_Rowid`, `Lib_Version`, `Lib_Version_Number`, `Threadsafe`) expose connection and library state.
