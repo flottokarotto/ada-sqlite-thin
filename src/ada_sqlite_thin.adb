@@ -83,6 +83,15 @@ package body Ada_Sqlite_Thin is
       end if;
    end Close_Quietly;
 
+   procedure Finalize_Quietly (Stmt : Sql_Statement) is
+      Dummy : Interfaces.C.int;
+      pragma Unreferenced (Dummy);
+   begin
+      if Stmt /= null then
+         Dummy := Raw.sqlite3_finalize (Stmt);
+      end if;
+   end Finalize_Quietly;
+
    procedure Require_DB (DB : DB_Descriptor) is
    begin
       if DB = null then
@@ -884,14 +893,7 @@ package body Ada_Sqlite_Thin is
       return Result;
    exception
       when Error : others =>
-         if Stmt /= null then
-            declare
-               Dummy : Interfaces.C.int := Raw.sqlite3_finalize (Stmt);
-               pragma Unreferenced (Dummy);
-            begin
-               Stmt := null;
-            end;
-         end if;
+         Finalize_Quietly (Stmt);
          Ada.Exceptions.Reraise_Occurrence (Error);
    end Get_Table_Row_Count;
 
@@ -923,14 +925,7 @@ package body Ada_Sqlite_Thin is
       end;
    exception
       when Error : others =>
-         if Stmt /= null then
-            declare
-               Dummy : Interfaces.C.int := Raw.sqlite3_finalize (Stmt);
-               pragma Unreferenced (Dummy);
-            begin
-               Stmt := null;
-            end;
-         end if;
+         Finalize_Quietly (Stmt);
          Ada.Exceptions.Reraise_Occurrence (Error);
    end Get_Schema_User_Version;
 

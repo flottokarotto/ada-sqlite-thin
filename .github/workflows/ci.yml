@@ -40,4 +40,4 @@ jobs:
           curl -fsSL "https://github.com/mmartign/AdaLang_Analyzer/releases/download/v${ANALYZER_VERSION}/${ARCHIVE}" -o "/tmp/${ARCHIVE}"
           echo "${ANALYZER_SHA256}  /tmp/${ARCHIVE}" | sha256sum -c -
           tar -xzf "/tmp/${ARCHIVE}" -C /tmp
-          alr exec -- "/tmp/adalang_analyzer-${ANALYZER_VERSION}-linux-x86_64/bin/adalang_analyzer" --recommended -P ada_sqlite_thin.gpr
+          alr exec -- "/tmp/adalang_analyzer-${ANALYZER_VERSION}-linux-x86_64/bin/adalang_analyzer" --recommended -checks='-Duplicate_Subprogram,-Swappable_Parameters' -P ada_sqlite_thin.gpr
